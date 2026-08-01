@@ -1,0 +1,25 @@
+{% extends 'cashflow/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div><h3 class="mb-1 h4 fw-bolder">Dashboard</h3><p class="mb-0 text-muted">Your money at a glance.</p></div>
+  <a href="{% url 'cashflow:expense-create' %}" class="btn bg-gradient-dark mb-0 mt-2">+ Add expense</a>
+</div>
+<div class="row">
+  {% include 'cashflow/metric_card.html' with label='Total current money' value=total_balance icon='account_balance_wallet' %}
+  {% include 'cashflow/metric_card.html' with label='Money In this month' value=month_income icon='trending_up' %}
+  {% include 'cashflow/metric_card.html' with label='Money Out this month' value=month_expenses icon='trending_down' %}
+  {% include 'cashflow/metric_card.html' with label='Net cashflow' value=net_cashflow icon='monitoring' %}
+</div>
+<div class="row mt-4">
+  <div class="col-lg-8 mb-4"><div class="card h-100"><div class="card-header"><h6>Account balances</h6></div><div class="card-body pt-0">
+    {% for account in accounts %}<div class="d-flex justify-content-between border-bottom py-3"><span>{{ account.name }} <small class="text-muted">{{ account.get_account_type_display }}</small></span><strong>XCD {{ account.current_balance|floatformat:2 }}</strong></div>{% empty %}<p class="text-muted">No active accounts yet. <a href="{% url 'cashflow:account-create' %}">Add one</a>.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card bg-gradient-dark text-white h-100"><div class="card-body"><p class="text-sm text-white opacity-8">Safe to spend (MVP)</p><h3 class="text-white">XCD {{ safe_to_spend|floatformat:2 }}</h3><p class="text-sm text-white opacity-8 mb-0">Current active balances minus expenses recorded this month.</p></div></div></div>
+</div>
+<div class="row">
+  <div class="col-lg-4 mb-4">{% include 'cashflow/recent_card.html' with title='Recent Money In' items=recent_incomes kind='income' %}</div>
+  <div class="col-lg-4 mb-4">{% include 'cashflow/recent_card.html' with title='Recent Money Out' items=recent_expenses kind='expense' %}</div>
+  <div class="col-lg-4 mb-4">{% include 'cashflow/recent_card.html' with title='Recent Transfers' items=recent_transfers kind='transfer' %}</div>
+</div>
+{% endblock %}

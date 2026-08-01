@@ -1,0 +1,131 @@
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Sum
+from django.utils import timezone
+
+POSITIVE_AMOUNT = MinValueValidator(Decimal("0.01"), "Amount must be greater than zero.")
+
+
+class TimestampedModel(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Account(TimestampedModel):
+    class Type(models.TextChoices):
+        CASH = "cash", "Cash"
+        BANK = "bank", "Bank"
+        SAVINGS = "savings", "Savings"
+        CREDIT = "credit", "Credit"
+        BUSINESS = "business", "Business"
+        OTHER = "other", "Other"
+
+    name = models.CharField(max_length=100, unique=True)
+    account_type = models.CharField(max_length=20, choices=Type.choices)
+    opening_balance = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def current_balance(self):
+        def total(queryset):
+            return queryset.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        return (
+            self.opening_balance
+            + total(self.incomes.all())
+            - total(self.expenses.all())
+            + total(self.incoming_transfers.all())
+            - total(self.outgoing_transfers.all())
+        )
+
+
+class Category(TimestampedModel):
+    class Type(models.TextChoices):
+        INCOME = "income", "Income"
+        EXPENSE = "expense", "Expense"
+
+    name = models.CharField(max_length=100)
+    category_type = models.CharField(max_length=10, choices=Type.choices)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["category_type", "name"]
+        constraints = [models.UniqueConstraint(fields=["name", "category_type"], name="unique_category_per_type")]
+
+    def __str__(self):
+        return f"{self.name} ({self.get_category_type_display()})"
+
+
+class TransactionBase(TimestampedModel):
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[POSITIVE_AMOUNT])
+    transaction_date = models.DateField(default=timezone.localdate)
+    note = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["-transaction_date", "-created_at"]
+
+
+class Income(TransactionBase):
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="incomes")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="incomes")
+    payer_name = models.CharField("Source / payer", max_length=150, blank=True)
+
+    class Meta(TransactionBase.Meta):
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="income_amount_positive")]
+
+    def clean(self):
+        super().clean()
+        if self.category_id and self.category.category_type != Category.Type.INCOME:
+            raise ValidationError({"category": "Choose an income category."})
+
+    def __str__(self):
+        return f"{self.transaction_date}: {self.payer_name or self.category.name} - XCD {self.amount}"
+
+
+class Expense(TransactionBase):
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="expenses")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="expenses")
+    payee_name = models.CharField("Payee", max_length=150, blank=True)
+
+    class Meta(TransactionBase.Meta):
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name="expense_amount_positive")]
+
+    def clean(self):
+        super().clean()
+        if self.category_id and self.category.category_type != Category.Type.EXPENSE:
+            raise ValidationError({"category": "Choose an expense category."})
+
+    def __str__(self):
+        return f"{self.transaction_date}: {self.payee_name or self.category.name} - XCD {self.amount}"
+
+
+class Transfer(TransactionBase):
+    from_account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="outgoing_transfers")
+    to_account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="incoming_transfers")
+
+    class Meta(TransactionBase.Meta):
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="transfer_amount_positive"),
+            models.CheckConstraint(condition=~models.Q(from_account=models.F("to_account")), name="transfer_accounts_differ"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.from_account_id and self.from_account_id == self.to_account_id:
+            raise ValidationError({"to_account": "Destination must differ from source account."})
+
+    def __str__(self):
+        return f"{self.transaction_date}: {self.from_account} to {self.to_account} - XCD {self.amount}"

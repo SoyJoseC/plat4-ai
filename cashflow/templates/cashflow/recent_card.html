@@ -1,0 +1,3 @@
+<div class="card h-100"><div class="card-header"><h6>{{ title }}</h6></div><div class="card-body pt-0">
+{% for item in items %}<div class="border-bottom py-2"><div class="d-flex justify-content-between"><span class="text-sm">{% if kind == 'transfer' %}{{ item.from_account }} → {{ item.to_account }}{% elif kind == 'income' %}{{ item.payer_name|default:item.category.name }}{% else %}{{ item.payee_name|default:item.category.name }}{% endif %}</span><strong class="text-sm">XCD {{ item.amount|floatformat:2 }}</strong></div><small class="text-muted">{{ item.transaction_date }}</small></div>{% empty %}<p class="text-sm text-muted">No transactions yet.</p>{% endfor %}
+</div></div>
