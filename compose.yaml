@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8080"
+    environment:
+      DJANGO_SECRET_KEY: local-development-only-change-me
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      SQLITE_PATH: /data/db.sqlite3
+    volumes:
+      - cashflow_data:/data
+    restart: unless-stopped
+
+volumes:
+  cashflow_data:

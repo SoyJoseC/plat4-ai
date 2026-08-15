@@ -194,3 +194,89 @@ Open `http://127.0.0.1:8000/` or `/admin/`. Create accounts and income/expense c
 Run tests with `python manage.py test`.
 
 XCD is currently a presentation default rather than a per-record currency field. “Safe to spend” is active balances minus current-month expenses. The Django interface is adapted solely from the included `pages/dashboard.html`.
+
+### Run as a local container (SQLite)
+
+The default Compose setup is self-contained and persists SQLite in the named
+Docker volume `cashflow_data`:
+
+```powershell
+docker compose up --build
+docker compose exec web python manage.py createsuperuser
+```
+
+Open `http://localhost:8000/`. Stop it with `docker compose down`. Do not add
+`-v` unless you intend to delete the SQLite volume and its finance data.
+
+The equivalent plain Docker commands are:
+
+```powershell
+docker build -t xcd-cashflow .
+docker volume create cashflow-data
+docker run --name xcd-cashflow -p 8000:8080 `
+  -e DJANGO_SECRET_KEY=local-development-only-change-me `
+  -e SQLITE_PATH=/data/db.sqlite3 `
+  -v cashflow-data:/data xcd-cashflow
+```
+
+### Connect an external PostgreSQL database
+
+Set `DATABASE_URL`; it takes precedence over SQLite:
+
+```text
+postgresql://USER:PASSWORD@HOST:5432/DATABASE
+```
+
+For example, add `DATABASE_URL` under the `web.environment` section of
+`compose.yaml`. The image includes the PostgreSQL driver. Copy `.env.example`
+for the complete configuration reference. Avoid committing real credentials.
+
+### Deploy to Google Cloud Run
+
+Cloud Run injects `PORT`, which this image honors. A minimal deployment from
+the repository root is:
+
+```bash
+gcloud config set project PROJECT_ID
+gcloud run deploy xcd-cashflow \
+  --source . \
+  --region us-east1 \
+  --allow-unauthenticated \
+  --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
+  --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest
+```
+
+Running this way without `DATABASE_URL` uses SQLite on Cloud Run's writable
+container filesystem, but that filesystem is ephemeral: data can disappear on
+restart or revision replacement and will diverge when more than one instance
+runs. Use that mode only for a disposable demo.
+
+For durable production data, create a Cloud SQL for PostgreSQL instance,
+database, user, and Secret Manager secrets. Grant the Cloud Run service account
+the `Cloud SQL Client` role, then deploy with the instance attached:
+
+```bash
+gcloud run deploy xcd-cashflow \
+  --source . \
+  --region us-east1 \
+  --allow-unauthenticated \
+  --add-cloudsql-instances PROJECT_ID:REGION:INSTANCE \
+  --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
+  --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest,DATABASE_URL=cashflow-database-url:latest
+```
+
+Store a socket-based URL in the `cashflow-database-url` secret (percent-encode
+the socket path):
+
+```text
+postgresql://USER:PASSWORD@/DATABASE?host=%2Fcloudsql%2FPROJECT_ID%3AREGION%3AINSTANCE
+```
+
+The entrypoint applies migrations before Gunicorn starts. This is convenient
+for a single-service MVP. For larger deployments, set `RUN_MIGRATIONS=false`
+and run migrations once as a separate release task/Cloud Run Job to avoid
+multiple revisions attempting migrations concurrently.
+
+References: [deploying Cloud Run services](https://cloud.google.com/run/docs/deploying),
+[Cloud Run's container contract](https://cloud.google.com/run/docs/container-contract),
+and [connecting Cloud Run to Cloud SQL for PostgreSQL](https://cloud.google.com/sql/docs/postgres/connect-instance-cloud-run).

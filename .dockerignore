@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+__pycache__
+*.py[cod]
+*.sqlite3
+db.sqlite3
+node_modules
+npm-debug.log
+staticfiles
+.env
+.env.*
+docs
+pages
