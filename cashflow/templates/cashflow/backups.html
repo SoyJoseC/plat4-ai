@@ -1,0 +1,21 @@
+{% extends 'cashflow/base.html' %}
+{% block title %}Import / Export{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h3>Import / Export</h3>
+  <div class="card mb-4"><div class="card-body">
+    <h5>Export finance data</h5>
+    <p>Download all accounts, categories, Money In, Money Out, and Transfers, including inactive records. Keep this file private: it contains your finance history.</p>
+    <a class="btn bg-gradient-dark" href="{% url 'cashflow:export-finance' %}">Download backup</a>
+  </div></div>
+  <div class="card"><div class="card-body">
+    <h5>Import finance data</h5>
+    <p>Restore a backup into an empty installation. Existing finance data is never overwritten or merged. Stop other edits while transferring data. Maximum file size: 20 MB.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn bg-gradient-dark" type="submit">Import backup</button>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

@@ -176,6 +176,11 @@ Instagram: <https://instagram.com/creativetimofficial>
 
 ## XCD Cashflow Tracker MVP
 
+See [the deployment and data migration guide](DEPLOYMENT.md) for development
+server setup, Docker, PostgreSQL, private Cloud Run deployment, and finance
+backup/restore instructions. Import / Export is available in the sidebar and via
+`export_finance` / `import_finance` management commands.
+
 This repository now includes a focused Django app for accounts, income, expenses, and transfers. Transfers are excluded from income and expense totals, and balances are calculated from transaction history.
 
 ### Run locally
@@ -241,7 +246,7 @@ gcloud config set project PROJECT_ID
 gcloud run deploy xcd-cashflow \
   --source . \
   --region us-east1 \
-  --allow-unauthenticated \
+  --no-allow-unauthenticated \
   --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
   --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest
 ```
@@ -259,7 +264,7 @@ the `Cloud SQL Client` role, then deploy with the instance attached:
 gcloud run deploy xcd-cashflow \
   --source . \
   --region us-east1 \
-  --allow-unauthenticated \
+  --no-allow-unauthenticated \
   --add-cloudsql-instances PROJECT_ID:REGION:INSTANCE \
   --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
   --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest,DATABASE_URL=cashflow-database-url:latest

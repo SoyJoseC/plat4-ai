@@ -1,9 +1,11 @@
 from django.urls import path
 
-from . import views
+from . import backup_views, views
 
 app_name = "cashflow"
 urlpatterns = [
+    path("backups/", backup_views.backups, name="backups"),
+    path("backups/export/", backup_views.export, name="export-finance"),
     path("", views.dashboard, name="dashboard"),
     path("accounts/", views.AccountListView.as_view(), name="account-list"),
     path("accounts/add/", views.AccountCreateView.as_view(), name="account-create"),

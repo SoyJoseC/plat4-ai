@@ -1,6 +1,7 @@
 .git
 .github
 .venv
+env
 __pycache__
 *.py[cod]
 *.sqlite3
@@ -10,5 +11,6 @@ npm-debug.log
 staticfiles
 .env
 .env.*
+backups
 docs
 pages

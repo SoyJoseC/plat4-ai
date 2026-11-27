@@ -2,9 +2,10 @@ services:
   web:
     build: .
     ports:
-      - "8000:8080"
+      - "127.0.0.1:8000:8080"
     environment:
-      DJANGO_SECRET_KEY: local-development-only-change-me
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only-change-me}
+      DATABASE_URL: ${DATABASE_URL:-}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
     volumes:
