@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Test
+        env:
+          DJANGO_SECRET_KEY: ci-test-only
+          DJANGO_DEBUG: "true"
+        run: |
+          python manage.py test
+          python manage.py makemigrations --check --dry-run
+
+  image:
+    if: github.event_name == 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t xcd-cashflow:ci .
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Linode
+        env:
+          LINODE_HOST: ${{ secrets.LINODE_HOST }}
+          LINODE_USER: ${{ secrets.LINODE_USER }}
+          LINODE_SSH_KEY: ${{ secrets.LINODE_SSH_KEY }}
+          LINODE_KNOWN_HOSTS: ${{ secrets.LINODE_KNOWN_HOSTS }}
+          LINODE_SSH_PORT: ${{ secrets.LINODE_SSH_PORT }}
+          APP_DIR: /opt/plat4-ai
+        run: |
+          set -eu
+
+          if [ -z "$LINODE_HOST" ] || [ -z "$LINODE_USER" ] || [ -z "$LINODE_SSH_KEY" ] || [ -z "$LINODE_KNOWN_HOSTS" ]; then
+            echo "Set LINODE_HOST, LINODE_USER, LINODE_SSH_KEY, and LINODE_KNOWN_HOSTS in the repository secrets." >&2
+            exit 1
+          fi
+
+          port="${LINODE_SSH_PORT:-22}"
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):${GITHUB_SHA}"
+          owner="$GITHUB_REPOSITORY_OWNER"
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$LINODE_SSH_KEY" | tr -d '\r' > ~/.ssh/linode
+          chmod 600 ~/.ssh/linode
+          printf '%s\n' "$LINODE_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+          ssh_base() {
+            ssh -i ~/.ssh/linode -p "$port" -o IdentitiesOnly=yes -o BatchMode=yes "$@"
+          }
+
+          dest="${LINODE_USER}@${LINODE_HOST}"
+          ssh_base "$dest" "mkdir -p '${APP_DIR}/deploy'"
+          if ! ssh_base "$dest" "test -f '${APP_DIR}/.env'"; then
+            echo "Create ${APP_DIR}/.env on the server before deploying. Copy .env.example and set DJANGO_SECRET_KEY." >&2
+            exit 1
+          fi
+
+          docker build -t "$image" -t "${image%:*}:latest" .
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$owner" --password-stdin
+          docker push "$image"
+          docker push "${image%:*}:latest"
+          docker logout ghcr.io >/dev/null
+
+          ssh_base "$dest" "if [ -f '${APP_DIR}/compose.yaml' ]; then cp '${APP_DIR}/compose.yaml' '${APP_DIR}/compose.yaml.bak'; fi"
+          scp -i ~/.ssh/linode -P "$port" -o IdentitiesOnly=yes -o BatchMode=yes \
+            compose.yaml "${dest}:${APP_DIR}/compose.yaml"
+          scp -i ~/.ssh/linode -P "$port" -o IdentitiesOnly=yes -o BatchMode=yes \
+            deploy/update.sh "${dest}:${APP_DIR}/deploy/update.sh"
+          ssh_base "$dest" "chmod 700 '${APP_DIR}/deploy/update.sh'"
+
+          remote=$(cat <<EOF
+          docker login ghcr.io -u '${owner}' --password-stdin && CASHFLOW_IMAGE='${image}' '${APP_DIR}/deploy/update.sh'
+          status=\$?
+          docker logout ghcr.io >/dev/null || true
+          exit \$status
+          EOF
+          )
+          printf '%s' "$GITHUB_TOKEN" | ssh_base "$dest" "$remote"

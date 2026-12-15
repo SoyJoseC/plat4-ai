@@ -1,16 +1,37 @@
+name: xcd-cashflow
+
 services:
   web:
+    image: ${CASHFLOW_IMAGE:-xcd-cashflow:local}
     build: .
     ports:
-      - "127.0.0.1:8000:8080"
+      # Loopback by default. On a VPS the app is reached through an SSH tunnel.
+      # Set BIND_ADDRESS=0.0.0.0 only if a firewall limits who can connect.
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8000}:8080"
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-development-only-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-false}
       DATABASE_URL: ${DATABASE_URL:-}
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      SQLITE_PATH: /data/db.sqlite3
+      SQLITE_PATH: ${SQLITE_PATH:-/data/db.sqlite3}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
     volumes:
       - cashflow_data:/data
     restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3).read(1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
 
 volumes:
   cashflow_data:

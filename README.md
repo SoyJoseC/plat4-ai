@@ -1,287 +1,176 @@
-# [Material Dashboard 3](http://demos.creative-tim.com/material-dashboard/pages/dashboard.html?ref=readme-md2) [![Tweet](https://img.shields.io/twitter/url/http/shields.io.svg?style=social&logo=twitter)](https://twitter.com/intent/tweet?url=https://www.creative-tim.com/product/material-dashboard&text=Check%20Material%20Dashboard%202%20made%20by%20@CreativeTim%20#webdesign%20#dashboard%20#materialdesign%20#html%20https://www.creative-tim.com/product/material-dashboard) [![Discord](https://badgen.net/badge/icon/discord?icon=discord&label)](https://discord.gg/FhCJCaHdQa)
+# XCD Cashflow
 
-![version](https://img.shields.io/badge/version-3.2.0-blue.svg) [![GitHub issues open](https://img.shields.io/github/issues/creativetimofficial/material-dashboard.svg)](https://github.com/creativetimofficial/material-dashboard/issues?q=is%3Aopen+is%3Aissue) [![GitHub issues closed](https://img.shields.io/github/issues-closed-raw/creativetimofficial/material-dashboard.svg)](https://github.com/creativetimofficial/material-dashboard/issues?q=is%3Aissue+is%3Aclosed)
+Personal cashflow tracker for accounts, money in, money out, and transfers. Transfers stay out of income and expense totals. Balances come from the transaction history. Amounts are shown as XCD.
 
-![Image](https://s3.amazonaws.com/creativetim_bucket/products/50/original/material-dashboard.jpg?1634648873)
+The tracker pages are not behind a login. On a server, keep the app on localhost and open it through an SSH tunnel. Admin is at `/admin/` after you create a superuser.
 
-[Material Dashboard](https://www.creative-tim.com/product/material-dashboard) is a free Material Bootstrap Admin with a fresh, new design inspired by Google's Material Design. We are very excited to introduce our take on the material concepts through an easy to use and beautiful set of components. Material Dashboard was built over the popular Bootstrap framework and it comes with a couple of third-party plugins redesigned to fit in with the rest of the elements.
+The interface is adapted from the Material Dashboard template bundled in this repo. Longer notes on backups, PostgreSQL, and Cloud Run are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Material Dashboard makes use of light, surface and movement. The general layout resembles sheets of paper following multiple different layers, so that the depth and order is obvious. The navigation stays mainly on the left sidebar and the content is on the right inside the main panel.
+## Deploy to Linode
 
-This product came as a result of users asking for a material dashboard after we released our successful [Material Kit](https://www.creative-tim.com/product/material-kit). We developed it based on your feedback and it is a powerful bootstrap admin dashboard, which allows you to build products like admin panels, content managements systems and CRMs.
+A pull request runs the tests and builds the image. Merging that pull request into `main` is what deploys production. GitHub Actions builds the image, pushes it to GitHub Container Registry, and the Linode box pulls it and restarts. The server keeps `/opt/plat4-ai/.env` and the SQLite volume. It does not keep a git checkout.
 
-Material Dashboard comes with 5 color filter choices for both the sidebar and the card headers (blue, green, orange, red and purple) and an option to have a background image on the sidebar.
+Do the server and secret setup once, before the first merge of this workflow. A direct push to `main` also deploys, so turn on branch protection if the rule you want is "approved, then merged."
 
-Special thanks go to:
+### 1. Create the VPS
 
-- [Robert McIntosh](https://github.com/mouse0270/bootstrap-notify) for the notification system.
-- [Chartist](https://gionkunz.github.io/chartist-js/) for the wonderful charts.
-  We are very excited to share this dashboard with you and we look forward to hearing your feedback!
-- [Nepcha Analytics](https://nepcha.com?ref=readme) for the analytics tool. Nepcha is already integrated with Material Dashboard. You can use it to gain insights into your sources of traffic.
+In Linode, create an Ubuntu 24.04 shared CPU (a Nanode is enough). Add your own SSH key so you can log in. Leave the app on localhost. Port 22 has to stay reachable from the internet, because GitHub Actions connects from changing addresses. Leave password login off. Do not open port 8000.
 
-## Table of Contents
+SSH in and install Docker:
 
-- [Material Dashboard 2 ](#material-dashboard-2--)
-  - [Table of Contents](#table-of-contents)
-  - [Versions](#versions)
-  - [Demo](#demo)
-  - [Quick start](#quick-start)
-  - [Deploy](#deploy)
-  - [Documentation](#documentation)
-  - [File Structure](#file-structure)
-  - [Browser Support](#browser-support)
-  - [Resources](#resources)
-  - [Reporting Issues](#reporting-issues)
-  - [Upgrade to Premium version](#upgrade-to-premium-version)
-  - [Technical Support or Questions](#technical-support-or-questions)
-  - [Licensing](#licensing)
-  - [Useful Links](#useful-links) - [Social Media](#social-media)
-
-## Versions
-
-[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/html-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard)[<img src="https://raw.githubusercontent.com/creativetimofficial/public-assets/master/logos/figma-logo.jpg" width="60" height="60" />](https://www.creative-tim.com/product/material-tailwind-dashboard-react) [<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/react-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-react)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/vue-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/vue-material-dashboard)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/angular-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-angular2)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/react-native-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-kit-react-native)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/laravel-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-laravel)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/vuetify-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/vuetify-material-dashboard)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/django-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-django)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/nextjs-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/nextjs-material-dashboard)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/flask-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-flask)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/aspnet-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-react-asp-net)[<img src="https://github.com/creativetimofficial/public-assets/blob/master/logos/nodejs-logo.jpg?raw=true" width="60" height="60" />](https://www.creative-tim.com/product/material-dashboard-react-nodejs)
-
-| Bootstrap 5                                                                                                                                                                                | Bootstrap 4                                                                                                                                                                                           | Bootstrap 3                                                                                                                                                                                          | Dark HTML                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Material Dashboard  HTML](https://s3.amazonaws.com/creativetim_bucket/products/50/original/material-dashboard.jpg?1634648873)](https://www.creative-tim.com/product/material-dashboard) | [![Material Dashboard  Bootstrap 4](https://s3.amazonaws.com/creativetim_bucket/products/537/original/opt_md_thumbnail.jpeg?1634047548)](https://www.creative-tim.com/product/material-dashboard-bs4) | [![Material Dashboard  Bootstrap 3](https://s3.amazonaws.com/creativetim_bucket/products/78/original/opt_mdp_thumbnail.jpg?1521133551)](https://www.creative-tim.com/product/material-dashboard-bs4) | [![Material Dashboard Dark Edition](https://s3.amazonaws.com/creativetim_bucket/products/95/original/opt_mdb_thumbnail.jpg?1535551949)](https://www.creative-tim.com/product/material-dashboard-dark) |
-
-| React                                                                                                                                                                                                                      | Tailwind                                                                                                                                                                                                        | Vue                                                                                                                                                                                            | Angular                                                                                                                                                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [![Material Dashboard  React](https://s3.amazonaws.com/creativetim_bucket/products/488/original/material-tailwind-react-dashboard.jpg?1667367968)](https://www.creative-tim.com/product/material-tailwind-dashboard-react) | [![Material Tailwind Dashboard React](https://s3.amazonaws.com/creativetim_bucket/products/71/original/material-dashboard-react.jpg?1638950990)](https://www.creative-tim.com/product/material-dashboard-react) | [![Vue Material Dashboard](https://s3.amazonaws.com/creativetim_bucket/products/81/original/opt_md_vue_thumbnail.jpg?1534938464)](https://www.creative-tim.com/product/vue-material-dashboard) | [![Material Dashboard  Angular](https://s3.amazonaws.com/creativetim_bucket/products/53/original/opt_md_angular_thumbnail.jpg?1551358074)](https://www.creative-tim.com/product/material-dashboard-angular2) |
-
-| Vuetify                                                                                                                                                                                           | React Native                                                                                                                                                                | Nextjs                                                                                                                                                                                        | Nodejs                                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Material Dashboard  Vuetify](https://s3.amazonaws.com/creativetim_bucket/products/100/original/opt_md_vuetify_thumbnail.jpg)](https://www.creative-tim.com/product/vuetify-material-dashboard) | [![React Native](https://s3.amazonaws.com/creativetim_bucket/products/144/original/opt_mkrn_thumbnail.jpg)](https://www.creative-tim.com/product/material-kit-react-native) | [![Nextjs Material Dashboard](https://s3.amazonaws.com/creativetim_bucket/products/341/original/opt_md_nextjs_thumbnail.jpg)](https://www.creative-tim.com/product/nextjs-material-dashboard) | [![Material Dashboard React Nodejs](https://s3.amazonaws.com/creativetim_bucket/products/157/original/react-material-dashboard-nodejs.jpg?1680251614)](https://www.creative-tim.com/product/material-dashboard-react-nodejs) |
-
-| Laravel                                                                                                                                                                                                       | Asp.NET                                                                                                                                                                            | Django                                                                                                                                                                                        | Flask                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [![Material Dashboard Laravel](https://s3.amazonaws.com/creativetim_bucket/products/154/original/material-dashboard-laravel.jpg?1664460694)](https://www.creative-tim.com/product/material-dashboard-laravel) | [![Asp.NET](https://s3.amazonaws.com/creativetim_bucket/products/397/original/opt_md_aspnet_thumbnail.jpg)](https://www.creative-tim.com/product/material-dashboard-react-asp-net) | [![Material Dashboard Django](https://s3.amazonaws.com/creativetim_bucket/products/337/original/opt_md_django_thumbnail.jpg)](https://www.creative-tim.com/product/material-dashboard-django) | [![Material Dashboard Flask](https://s3.amazonaws.com/creativetim_bucket/products/338/original/opt_md_flask_thumbnail.jpg)](https://www.creative-tim.com/product/material-dashboard-flask) |
-
-## Demo
-
-- [Start page](https://demos.creative-tim.com/material-dashboard/examples/dashboard.html)
-- [User profile page](https://demos.creative-tim.com/material-dashboard/examples/user.html)
-- [Tables page ](https://demos.creative-tim.com/material-dashboard/examples/tables.html)
-- [Maps Page](https://demos.creative-tim.com/material-dashboard/examples/map.html)
-- [Notifications page](https://demos.creative-tim.com/material-dashboard/examples/notifications.html)
-
-[View More](https://demos.creative-tim.com/material-dashboard/examples/dashboard.html).
-
-## Quick start
-
-- `npm i material-dashboard`
-- Clone the repo: `git clone https://github.com/creativetimofficial/material-dashboard.git`.
-- [Download from Github](https://github.com/creativetimofficial/material-dashboard/archive/master.zip).
-- [Download from Creative Tim](https://www.creative-tim.com/product/material-dashboard).
-
-## Deploy
-
-:rocket: You can deploy your own version of the template to Genezio with one click:
-
-[![Deploy to Genezio](https://raw.githubusercontent.com/Genez-io/graphics/main/svg/deploy-button.svg)](https://app.genez.io/start/deploy?repository=https://github.com/creativetimofficial/material-dashboard&utm_source=github&utm_medium=referral&utm_campaign=github-creativetim&utm_term=deploy-project&utm_content=button-head)
-
-## Documentation
-
-The documentation for the Material Dashboard is hosted at our [website](https://demos.creative-tim.com/material-dashboard/docs/2.1/getting-started/introduction.html).
-
-## File Structure
-
-Within the download you'll find the following directories and files:
-
-```
-material-dashboard
-    ├── assets
-    │   ├── css
-    │   ├── fonts
-    │   ├── img
-    │   ├── js
-    │   │   ├── core
-    │   │   ├── plugins
-    │   │   └── material-dashboard.js
-    │   │   └── material-dashboard.js.map
-    │   │   └── material-dashboard.min.js
-    │   └── scss
-    │       ├── material-dashboard
-    │       └── material-dashboard.scss
-    ├── docs
-    │   ├── documentation.html
-    ├── pages
-    ├── CHANGELOG.md
-    ├── gulpfile.mjs
-    ├── package.json
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo mkdir -p /opt/plat4-ai
+sudo chown "$USER:$USER" /opt/plat4-ai
 ```
 
-## Browser Support
+If this user is not root:
 
-At present, we officially aim to support the last two versions of the following browsers:
+```bash
+sudo usermod -aG docker "$USER"
+```
 
-<img src="https://s3.amazonaws.com/creativetim_bucket/github/browser/chrome.png" width="64" height="64"> <img src="https://s3.amazonaws.com/creativetim_bucket/github/browser/firefox.png" width="64" height="64"> <img src="https://s3.amazonaws.com/creativetim_bucket/github/browser/edge.png" width="64" height="64"> <img src="https://s3.amazonaws.com/creativetim_bucket/github/browser/safari.png" width="64" height="64"> <img src="https://s3.amazonaws.com/creativetim_bucket/github/browser/opera.png" width="64" height="64">
+Log out and back in after that. Then create the env file. This file stays only on the server.
 
-## Resources
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
-- Demo: <https://demos.creative-tim.com/material-dashboard/pages/dashboard.html>
-- Download Page: <https://www.creative-tim.com/product/material-dashboard>
-- Documentation: <https://demos.creative-tim.com/material-dashboard/docs/2.1/getting-started/introduction.html>
-- License Agreement: <https://www.creative-tim.com/license>
-- PRO Version: <https://www.creative-tim.com/product/material-dashboard-pro>
-- Support: <https://www.creative-tim.com/contact-us>
-- Issues: [Github Issues Page](https://github.com/creativetimofficial/material-dashboard/issues)
-- [Material Kit](https://www.creative-tim.com/product/material-kit?ref=github-md-free) - For Front End Development
-- [Nepcha Analytics](https://nepcha.com?ref=readme) - Analytics tool for your website
+Put the value in `/opt/plat4-ai/.env`:
 
-## Reporting Issues
+```text
+DJANGO_SECRET_KEY=the-generated-value
+DJANGO_DEBUG=false
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+BIND_ADDRESS=127.0.0.1
+WEB_PORT=8000
+SQLITE_PATH=/data/db.sqlite3
+RUN_MIGRATIONS=true
+```
 
-We use GitHub Issues as the official bug tracker for the Material Dashboard. Here are some advices for our users that want to report an issue:
+```bash
+chmod 600 /opt/plat4-ai/.env
+```
 
-1. Make sure that you are using the latest version of the Material Dashboard. Check the CHANGELOG from your dashboard on our [website](https://www.creative-tim.com/).
-2. Providing us reproducible steps for the issue will shorten the time it takes for it to be fixed.
-3. Some issues may be browser specific, so specifying in what browser you encountered the issue might help.
+### 2. Give GitHub a deploy key
 
-## Upgrade to Premium version
+On your laptop:
 
-Are you looking for more components? Please check our Premium Version of Material Dashboard [here](https://www.creative-tim.com/product/material-dashboard-pro/)
+```bash
+ssh-keygen -t ed25519 -f linode_deploy -N "" -C "github-actions-plat4-ai"
+ssh-keyscan -p 22 VPS_IP
+```
 
-## Technical Support or Questions
+Append `linode_deploy.pub` to `~/.ssh/authorized_keys` for the user who owns `/opt/plat4-ai` and can run Docker. If that user is not root, it must be in the `docker` group.
 
-If you have questions or need help integrating the product please [contact us](https://www.creative-tim.com/contact-us) instead of opening an issue.
+In the GitHub repo, open Settings → Secrets and variables → Actions, and add:
 
-## Licensing
+| Secret | Value |
+| --- | --- |
+| `LINODE_HOST` | VPS IP or hostname |
+| `LINODE_USER` | SSH user (`root` or the deploy user) |
+| `LINODE_SSH_KEY` | Full contents of `linode_deploy`, including the BEGIN and END lines |
+| `LINODE_KNOWN_HOSTS` | Full `ssh-keyscan` output |
+| `LINODE_SSH_PORT` | Optional. Omit it to use port 22 |
 
-- Copyright 2024 Creative Tim (https://www.creative-tim.com/)
-- Licensed under MIT (https://github.com/creativetimofficial/material-dashboard/blob/master/LICENSE.md)
+Then Settings → Actions → General → Workflow permissions → **Read and write**. The deploy job needs that to push the image to GHCR.
 
-## Useful Links
+Settings → Branches → Add a rule for `main` and require a pull request before merging. The workflow deploys every update of `main`, so that rule is what stops a direct push. Require one approval when someone else should sign off. On a personal repo, GitHub will not let you approve your own pull request, so leave the approval count at zero unless a second person can review.
 
-- [More products](https://www.creative-tim.com/templates?ref=readme-sudp) from Creative Tim
-- [Tutorials](https://www.youtube.com/channel/UCVyTG4sCw-rOvB9oHkzZD1w)
-- [Freebies](https://www.creative-tim.com/bootstrap-themes/free?ref=readme-sudp) from Creative Tim
-- [Affiliate Program](https://www.creative-tim.com/affiliates/new?ref=readme-sudp) (earn money)
-- [Bundles](https://www.creative-tim.com/bundles)
-- [Material Design](https://www.creative-tim.com/design-system/material)
-- [Get Discount](https://www.creative-tim.com/coupon)
+### 3. What a merge does
 
-##### Social Media
+`.github/workflows/ci.yml` runs three jobs:
 
-Twitter: <https://twitter.com/CreativeTim>
+- Every pull request runs `python manage.py test` and `makemigrations --check`, then `docker build`.
+- A merge to `main` (or a manual **Run workflow** on `main`) builds `ghcr.io/soyjosec/plat4-ai:<commit>`, pushes it, copies `compose.yaml` and `deploy/update.sh` to `/opt/plat4-ai`, and runs the update script.
+- The script pulls the new image, starts it, and requests `http://127.0.0.1:8080/` from inside the container. Migrations run on startup. If that check fails and an older container was running, it starts the previous image again.
 
-Facebook: <https://www.facebook.com/CreativeTim>
+SQLite stays in the Docker volume `xcd-cashflow_cashflow_data`, mounted at `/data`. `docker compose down` keeps it. `docker compose down -v` deletes it.
 
-Dribbble: <https://dribbble.com/creativetim>
+After the first green deploy, create the admin user from your laptop:
 
-TikTok: <https://tiktok.com/@creative.tim>
+```bash
+ssh USER@VPS_IP
+cd /opt/plat4-ai
+docker compose exec web python manage.py createsuperuser
+```
 
-Instagram: <https://instagram.com/creativetimofficial>
+Open the app through a tunnel. The public IP will not serve it.
 
----
+```bash
+ssh -L 8000:127.0.0.1:8000 USER@VPS_IP
+```
 
-## XCD Cashflow Tracker MVP
+Leave that session open and go to http://127.0.0.1:8000/. Admin is at `/admin/`. Create accounts and categories first, then record money in, money out, and transfers.
 
-See [the deployment and data migration guide](DEPLOYMENT.md) for development
-server setup, Docker, PostgreSQL, private Cloud Run deployment, and finance
-backup/restore instructions. Import / Export is available in the sidebar and via
-`export_finance` / `import_finance` management commands.
+To ship a change: open a pull request, wait for the tests, get approval, merge. To redeploy the current `main` without a new commit, use Actions → CI → Run workflow.
 
-This repository now includes a focused Django app for accounts, income, expenses, and transfers. Transfers are excluded from income and expense totals, and balances are calculated from transaction history.
+Export a backup from **Import / Export** before a migration you care about. To undo a bad release, revert the merge and merge that revert. Production follows `main`.
 
-### Run locally
+### If you want the VPS IP in the browser
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+Prefer the tunnel. The tracker has no login, so a public port means anyone who can connect can read and edit every account.
+
+To publish it anyway, set this in `/opt/plat4-ai/.env` and restart with `docker compose up -d --no-build`:
+
+```text
+BIND_ADDRESS=0.0.0.0
+DJANGO_ALLOWED_HOSTS=YOUR_LINODE_IP
+```
+
+In the Linode Cloud Firewall, allow TCP `8000` only from your home IP. Leave SSH open to the internet with key login only, or GitHub Actions cannot deploy. This is plain HTTP. For a domain and HTTPS, put Caddy or nginx on the host, proxy to `127.0.0.1:8000`, set `DJANGO_ALLOWED_HOSTS` to the hostname, `DJANGO_CSRF_TRUSTED_ORIGINS` to `https://your.domain`, and `DJANGO_SECURE_COOKIES=true`.
+
+## Run on your laptop
+
+Python 3.12 or newer:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+export DJANGO_DEBUG=true
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/` or `/admin/`. Create accounts and income/expense categories first, then record Money In, Money Out, and Transfers.
+Or the same container as the VPS:
 
-Run tests with `python manage.py test`.
-
-XCD is currently a presentation default rather than a per-record currency field. “Safe to spend” is active balances minus current-month expenses. The Django interface is adapted solely from the included `pages/dashboard.html`.
-
-### Run as a local container (SQLite)
-
-The default Compose setup is self-contained and persists SQLite in the named
-Docker volume `cashflow_data`:
-
-```powershell
+```bash
 docker compose up --build
 docker compose exec web python manage.py createsuperuser
 ```
 
-Open `http://localhost:8000/`. Stop it with `docker compose down`. Do not add
-`-v` unless you intend to delete the SQLite volume and its finance data.
+Open http://127.0.0.1:8000/. Stop with `docker compose down`.
 
-The equivalent plain Docker commands are:
+Tests: `python manage.py test`.
 
-```powershell
-docker build -t xcd-cashflow .
-docker volume create cashflow-data
-docker run --name xcd-cashflow -p 8000:8080 `
-  -e DJANGO_SECRET_KEY=local-development-only-change-me `
-  -e SQLITE_PATH=/data/db.sqlite3 `
-  -v cashflow-data:/data xcd-cashflow
-```
+## Backups
 
-### Connect an external PostgreSQL database
+**Import / Export** downloads a JSON file of accounts, categories, incomes, expenses, and transfers. Import only works into an installation that has none of those records yet. Users and passwords are not in the file.
 
-Set `DATABASE_URL`; it takes precedence over SQLite:
-
-```text
-postgresql://USER:PASSWORD@HOST:5432/DATABASE
-```
-
-For example, add `DATABASE_URL` under the `web.environment` section of
-`compose.yaml`. The image includes the PostgreSQL driver. Copy `.env.example`
-for the complete configuration reference. Avoid committing real credentials.
-
-### Deploy to Google Cloud Run
-
-Cloud Run injects `PORT`, which this image honors. A minimal deployment from
-the repository root is:
+On the server, from `/opt/plat4-ai`:
 
 ```bash
-gcloud config set project PROJECT_ID
-gcloud run deploy xcd-cashflow \
-  --source . \
-  --region us-east1 \
-  --no-allow-unauthenticated \
-  --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
-  --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest
+docker compose exec web python manage.py export_finance /tmp/finance.json
+docker compose cp web:/tmp/finance.json ./finance.json
 ```
 
-Running this way without `DATABASE_URL` uses SQLite on Cloud Run's writable
-container filesystem, but that filesystem is ephemeral: data can disappear on
-restart or revision replacement and will diverge when more than one instance
-runs. Use that mode only for a disposable demo.
+## Configuration
 
-For durable production data, create a Cloud SQL for PostgreSQL instance,
-database, user, and Secret Manager secrets. Grant the Cloud Run service account
-the `Cloud SQL Client` role, then deploy with the instance attached:
+| Variable | Role |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Required on a server. Long random string. |
+| `DJANGO_ALLOWED_HOSTS` | Hostname or IP the browser uses. |
+| `BIND_ADDRESS` | `127.0.0.1` (default) or `0.0.0.0`. |
+| `WEB_PORT` | Host port. Default `8000`. Container listens on `8080`. |
+| `DATABASE_URL` | Unset uses SQLite. Set it to switch to PostgreSQL. Existing rows are not copied. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Full origin, required behind HTTPS. Example: `https://cashflow.example.com`. |
+| `DJANGO_SECURE_COOKIES` | `true` when the site is served over HTTPS. |
+| `RUN_MIGRATIONS` | Default `true`. The container migrates on startup. |
+| `CASHFLOW_IMAGE` | Image to run. Unset on a laptop, so Compose builds `xcd-cashflow:local`. The deploy script sets it on the server. |
 
-```bash
-gcloud run deploy xcd-cashflow \
-  --source . \
-  --region us-east1 \
-  --no-allow-unauthenticated \
-  --add-cloudsql-instances PROJECT_ID:REGION:INSTANCE \
-  --set-env-vars DJANGO_ALLOWED_HOSTS='*',DJANGO_SECURE_COOKIES=true \
-  --set-secrets DJANGO_SECRET_KEY=cashflow-django-secret:latest,DATABASE_URL=cashflow-database-url:latest
-```
+## License
 
-Store a socket-based URL in the `cashflow-database-url` secret (percent-encode
-the socket path):
-
-```text
-postgresql://USER:PASSWORD@/DATABASE?host=%2Fcloudsql%2FPROJECT_ID%3AREGION%3AINSTANCE
-```
-
-The entrypoint applies migrations before Gunicorn starts. This is convenient
-for a single-service MVP. For larger deployments, set `RUN_MIGRATIONS=false`
-and run migrations once as a separate release task/Cloud Run Job to avoid
-multiple revisions attempting migrations concurrently.
-
-References: [deploying Cloud Run services](https://cloud.google.com/run/docs/deploying),
-[Cloud Run's container contract](https://cloud.google.com/run/docs/container-contract),
-and [connecting Cloud Run to Cloud SQL for PostgreSQL](https://cloud.google.com/sql/docs/postgres/connect-instance-cloud-run).
+Dashboard assets are from [Creative Tim](https://www.creative-tim.com/) Material Dashboard, MIT. See [LICENSE.md](LICENSE.md).
