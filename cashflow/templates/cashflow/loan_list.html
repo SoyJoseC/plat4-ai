@@ -1,0 +1,5 @@
+{% extends 'cashflow/base.html' %}{% block title %}Loans{% endblock %}{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h3 class="h4 mb-1">Loans</h3><p class="text-muted mb-0">Each active loan subtracts its monthly payment until the balance reaches zero.</p></div><a class="btn bg-gradient-dark mb-0" href="{% url 'cashflow:loan-create' %}">+ Add loan</a></div>
+<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Name</th><th>Principal</th><th>Payment</th><th>Due this month</th><th>Remaining</th><th>Status</th><th></th></tr></thead><tbody>
+{% for loan in object_list %}<tr><td>{{ loan.name }}</td><td>XCD {{ loan.principal|floatformat:2 }}</td><td>XCD {{ loan.payment_amount|floatformat:2 }}</td><td>XCD {{ loan.payment_due|floatformat:2 }}</td><td>XCD {{ loan.remaining_balance|floatformat:2 }}</td><td>{% if loan.is_active %}Active{% else %}Paused{% endif %}</td><td><a href="{% url 'cashflow:loan-edit' loan.pk %}">Edit</a></td></tr>{% empty %}<tr><td colspan="7">No loans yet.</td></tr>{% endfor %}
+</tbody></table></div></div>{% endblock %}

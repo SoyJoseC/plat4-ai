@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import AccountForm, CategoryForm, ExpenseForm, IncomeForm, TransferForm
-from .models import Account, Category, Expense, Income, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
 
 
 @login_required
@@ -20,17 +20,30 @@ def dashboard(request):
     active_accounts = list(Account.objects.filter(is_active=True, owner=owner))
     total_balance = sum((account.current_balance for account in active_accounts), Decimal("0.00"))
     month_filter = {"transaction_date__year": today.year, "transaction_date__month": today.month, "account__owner": owner}
-    month_income = Income.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
-    month_expenses = Expense.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
+    recorded_income = Income.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
+    recorded_expenses = Expense.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
+    funds = list(Fund.objects.filter(owner=owner, is_active=True))
+    recurring = list(RecurringIncome.objects.filter(owner=owner, is_active=True))
+    loans = [loan for loan in Loan.objects.filter(owner=owner, is_active=True) if loan.payment_due(today) > 0 or loan.remaining_balance(today) > 0]
+    recurring_income = sum((item.amount for item in recurring), Decimal("0.00"))
+    loan_due = sum((loan.payment_due(today) for loan in loans), Decimal("0.00"))
+    funds_saved = sum((fund.saved for fund in funds), Decimal("0.00"))
+    month_income = recorded_income + recurring_income
+    month_expenses = recorded_expenses + loan_due
     context = {
         "accounts": active_accounts,
+        "funds": funds,
+        "recurring_incomes": recurring,
+        "loans": loans,
+        "today": today,
         "total_balance": total_balance,
         "month_income": month_income,
         "month_expenses": month_expenses,
+        "recurring_income": recurring_income,
+        "loan_due": loan_due,
+        "funds_saved": funds_saved,
         "net_cashflow": month_income - month_expenses,
-        # MVP only. Future versions can also subtract upcoming bills, savings
-        # commitments, and sinking funds.
-        "safe_to_spend": total_balance - month_expenses,
+        "safe_to_spend": total_balance - funds_saved - loan_due,
         "recent_incomes": Income.objects.filter(account__owner=owner).select_related("account", "category")[:5],
         "recent_expenses": Expense.objects.filter(account__owner=owner).select_related("account", "category")[:5],
         "recent_transfers": Transfer.objects.filter(from_account__owner=owner).select_related("from_account", "to_account")[:5],

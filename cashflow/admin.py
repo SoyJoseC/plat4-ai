@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Account, Category, Expense, Income, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
 
 
 @admin.register(Account)
@@ -31,3 +31,18 @@ class ExpenseAdmin(admin.ModelAdmin):
 class TransferAdmin(admin.ModelAdmin):
     list_display = ("transaction_date", "from_account", "to_account", "amount")
     date_hierarchy = "transaction_date"
+
+
+@admin.register(Fund)
+class FundAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner", "target_amount", "is_active")
+
+
+@admin.register(RecurringIncome)
+class RecurringIncomeAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner", "kind", "amount", "is_active")
+
+
+@admin.register(Loan)
+class LoanAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner", "principal", "payment_amount", "start_date", "is_active")

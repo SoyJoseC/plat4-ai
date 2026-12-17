@@ -16,6 +16,9 @@ RUN python manage.py collectstatic --noinput && \
     mkdir -p /data && \
     chown -R django:django /app /data
 
+ARG APP_VERSION=1.0.0
+ENV APP_VERSION=${APP_VERSION}
+
 USER django
 EXPOSE 8080
 
