@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Account, Category, Expense, Income, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
 
 
 class StyledModelForm(forms.ModelForm):
@@ -69,3 +69,22 @@ class TransferForm(StyledModelForm):
         active = Account.objects.filter(is_active=True, owner=self.user)
         self.fields["from_account"].queryset = active
         self.fields["to_account"].queryset = active
+
+
+class FundForm(StyledModelForm):
+    class Meta:
+        model = Fund
+        fields = ["name", "target_amount", "is_active"]
+
+
+class RecurringIncomeForm(StyledModelForm):
+    class Meta:
+        model = RecurringIncome
+        fields = ["name", "kind", "amount", "is_active"]
+
+
+class LoanForm(StyledModelForm):
+    class Meta:
+        model = Loan
+        fields = ["name", "principal", "payment_amount", "start_date", "is_active"]
+        widgets = {"start_date": forms.DateInput(attrs={"type": "date"})}

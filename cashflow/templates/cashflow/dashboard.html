@@ -15,7 +15,18 @@
   <div class="col-lg-8 mb-4"><div class="card h-100"><div class="card-header"><h6>Account balances</h6></div><div class="card-body pt-0">
     {% for account in accounts %}<div class="d-flex justify-content-between border-bottom py-3"><span>{{ account.name }} <small class="text-muted">{{ account.get_account_type_display }}</small></span><strong>XCD {{ account.current_balance|floatformat:2 }}</strong></div>{% empty %}<p class="text-muted">No active accounts yet. <a href="{% url 'cashflow:account-create' %}">Add one</a>.</p>{% endfor %}
   </div></div></div>
-  <div class="col-lg-4 mb-4"><div class="card bg-gradient-dark text-white h-100"><div class="card-body"><p class="text-sm text-white opacity-8">Safe to spend (MVP)</p><h3 class="text-white">XCD {{ safe_to_spend|floatformat:2 }}</h3><p class="text-sm text-white opacity-8 mb-0">Current active balances minus expenses recorded this month.</p></div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card bg-gradient-dark text-white h-100"><div class="card-body"><p class="text-sm text-white opacity-8">Safe to spend</p><h3 class="text-white">XCD {{ safe_to_spend|floatformat:2 }}</h3><p class="text-sm text-white opacity-8 mb-0">Cash on hand, minus XCD {{ funds_saved|floatformat:2 }} set aside in funds and XCD {{ loan_due|floatformat:2 }} due on loans this month. Salary and passive income add XCD {{ recurring_income|floatformat:2 }} to money in.</p></div></div></div>
+</div>
+<div class="row">
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header d-flex justify-content-between"><h6 class="mb-0">Funds</h6><a href="{% url 'cashflow:fund-list' %}">Manage</a></div><div class="card-body pt-0">
+    {% for fund in funds %}<div class="py-3 border-bottom"><div class="d-flex justify-content-between"><span>{{ fund.name }}</span><strong>XCD {{ fund.saved|floatformat:2 }} / {{ fund.target_amount|floatformat:2 }}</strong></div><div class="progress mt-2"><div class="progress-bar bg-gradient-dark" style="width: {{ fund.progress_percent }}%"></div></div></div>{% empty %}<p class="text-muted mb-0">No funds yet. <a href="{% url 'cashflow:fund-create' %}">Set one</a>.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header d-flex justify-content-between"><h6 class="mb-0">Salary & passive</h6><a href="{% url 'cashflow:recurring-income-list' %}">Manage</a></div><div class="card-body pt-0">
+    {% for item in recurring_incomes %}<div class="d-flex justify-content-between border-bottom py-3"><span>{{ item.name }} <small class="text-muted">{{ item.get_kind_display }}</small></span><strong>XCD {{ item.amount|floatformat:2 }}</strong></div>{% empty %}<p class="text-muted mb-0">None yet. <a href="{% url 'cashflow:recurring-income-create' %}">Add one</a>.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-4 mb-4"><div class="card h-100"><div class="card-header d-flex justify-content-between"><h6 class="mb-0">Loans</h6><a href="{% url 'cashflow:loan-list' %}">Manage</a></div><div class="card-body pt-0">
+    {% for loan in loans %}<div class="d-flex justify-content-between border-bottom py-3"><span>{{ loan.name }}</span><span class="text-end"><strong>XCD {{ loan.payment_due|floatformat:2 }}</strong><br><small class="text-muted">left XCD {{ loan.remaining_balance|floatformat:2 }}</small></span></div>{% empty %}<p class="text-muted mb-0">No active loans. <a href="{% url 'cashflow:loan-create' %}">Add one</a>.</p>{% endfor %}
+  </div></div></div>
 </div>
 <div class="row">
   <div class="col-lg-4 mb-4">{% include 'cashflow/recent_card.html' with title='Recent Money In' items=recent_incomes kind='income' %}</div>
