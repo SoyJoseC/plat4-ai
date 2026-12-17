@@ -59,7 +59,10 @@
     <div class="container-fluid py-3">
       {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} text-white" role="alert">{{ message }}</div>{% endfor %}
       {% block content %}{% endblock %}
-      <footer class="footer py-4"><div class="text-center text-sm text-muted">Transfers move money between your accounts and never count as income or expense.</div></footer>
+      <footer class="footer py-4">
+        <div class="text-center text-sm text-muted">Transfers move money between your accounts and never count as income or expense.</div>
+        <div class="text-center text-sm text-muted">Copyright by SoyJoseC · v{{ app_version }}</div>
+      </footer>
     </div>
   </main>
   <script src="{% static 'js/core/bootstrap.min.js' %}"></script>

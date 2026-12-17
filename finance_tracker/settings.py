@@ -1,9 +1,36 @@
 import os
+import subprocess
 from pathlib import Path
 
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _app_version():
+    configured = os.getenv("APP_VERSION", "").strip()
+    if configured:
+        return configured.lstrip("v")
+    try:
+        described = subprocess.check_output(
+            ["git", "describe", "--tags", "--match", "v[0-9]*.[0-9]*.[0-9]*", "--abbrev=0"],
+            cwd=BASE_DIR,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        if described:
+            return described.lstrip("v")
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    version_file = BASE_DIR / "VERSION"
+    if version_file.exists():
+        recorded = version_file.read_text().strip().lstrip("v")
+        if recorded:
+            return recorded
+    return "1.0.0"
+
+
+APP_VERSION = _app_version()
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-development-only-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes", "on"}
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",") if host.strip()]
@@ -37,6 +64,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "finance_tracker.context_processors.app_info",
     ]},
 }]
 WSGI_APPLICATION = "finance_tracker.wsgi.application"

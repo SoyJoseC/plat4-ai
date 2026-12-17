@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -48,6 +49,9 @@ class CashflowRulesTests(TestCase):
 
     def test_main_pages_render(self):
         self.client.force_login(self.user)
+        home = self.client.get("/")
+        self.assertContains(home, "Copyright by SoyJoseC")
+        self.assertContains(home, f"v{settings.APP_VERSION}")
         for url in ("/", "/accounts/", "/accounts/add/", "/categories/", "/categories/add/", "/income/", "/income/add/", "/expenses/", "/expenses/add/", "/transfers/", "/transfers/add/"):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)

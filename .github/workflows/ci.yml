@@ -49,10 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Deploy to Linode
         env:
@@ -93,7 +95,17 @@ jobs:
             exit 1
           fi
 
-          docker build --provenance=false --sbom=false -t "$image" -t "${image%:*}:latest" .
+          version=$(sh deploy/next-version.sh)
+          echo "Release version ${version}"
+          if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+            echo "Tag v${version} already exists."
+          else
+            git tag "v${version}"
+            git push origin "refs/tags/v${version}"
+          fi
+
+          docker build --build-arg "APP_VERSION=${version}" --provenance=false --sbom=false \
+            -t "$image" -t "${image%:*}:latest" -t "${image%:*}:${version}" .
           if [ -z "${GITHUB_TOKEN:-}" ]; then
             echo "GitHub did not provide a token for the container registry." >&2
             exit 1
@@ -101,6 +113,7 @@ jobs:
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$owner" --password-stdin
           docker push "$image"
           docker push "${image%:*}:latest"
+          docker push "${image%:*}:${version}"
           docker logout ghcr.io >/dev/null
 
           ssh_base "$dest" "if [ -f '${APP_DIR}/compose.yaml' ]; then cp '${APP_DIR}/compose.yaml' '${APP_DIR}/compose.yaml.bak'; fi"
