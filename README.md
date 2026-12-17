@@ -2,7 +2,7 @@
 
 Personal cashflow tracker for accounts, money in, money out, and transfers. Transfers stay out of income and expense totals. Balances come from the transaction history. Amounts are shown as XCD.
 
-The tracker pages are not behind a login. On a server, keep the app on localhost and open it through an SSH tunnel. Admin is at `/admin/` after you create a superuser.
+Sign up at `/signup/` and sign in at `/login/`. Each person only sees their own accounts. Admin remains at `/admin/`.
 
 The interface is adapted from the Material Dashboard template bundled in this repo. The click-by-click Linode setup is [LINODE.md](LINODE.md). Backups, PostgreSQL, and Cloud Run are in [DEPLOYMENT.md](DEPLOYMENT.md).
 

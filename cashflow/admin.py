@@ -5,13 +5,13 @@ from .models import Account, Category, Expense, Income, Transfer
 
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
-    list_display = ("name", "account_type", "opening_balance", "is_active")
+    list_display = ("name", "owner", "account_type", "opening_balance", "is_active")
     list_filter = ("account_type", "is_active")
 
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "category_type", "is_active")
+    list_display = ("name", "owner", "category_type", "is_active")
     list_filter = ("category_type", "is_active")
 
 

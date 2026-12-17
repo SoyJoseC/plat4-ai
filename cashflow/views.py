@@ -1,6 +1,8 @@
 from decimal import Decimal
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Sum
 from django.shortcuts import render
 from django.urls import reverse_lazy
@@ -11,11 +13,13 @@ from .forms import AccountForm, CategoryForm, ExpenseForm, IncomeForm, TransferF
 from .models import Account, Category, Expense, Income, Transfer
 
 
+@login_required
 def dashboard(request):
     today = timezone.localdate()
-    active_accounts = list(Account.objects.filter(is_active=True))
+    owner = request.user
+    active_accounts = list(Account.objects.filter(is_active=True, owner=owner))
     total_balance = sum((account.current_balance for account in active_accounts), Decimal("0.00"))
-    month_filter = {"transaction_date__year": today.year, "transaction_date__month": today.month}
+    month_filter = {"transaction_date__year": today.year, "transaction_date__month": today.month, "account__owner": owner}
     month_income = Income.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     month_expenses = Expense.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     context = {
@@ -27,11 +31,31 @@ def dashboard(request):
         # MVP only. Future versions can also subtract upcoming bills, savings
         # commitments, and sinking funds.
         "safe_to_spend": total_balance - month_expenses,
-        "recent_incomes": Income.objects.select_related("account", "category")[:5],
-        "recent_expenses": Expense.objects.select_related("account", "category")[:5],
-        "recent_transfers": Transfer.objects.select_related("from_account", "to_account")[:5],
+        "recent_incomes": Income.objects.filter(account__owner=owner).select_related("account", "category")[:5],
+        "recent_expenses": Expense.objects.filter(account__owner=owner).select_related("account", "category")[:5],
+        "recent_transfers": Transfer.objects.filter(from_account__owner=owner).select_related("from_account", "to_account")[:5],
     }
     return render(request, "cashflow/dashboard.html", context)
+
+
+class OwnerQuerysetMixin:
+    owner_lookup = "owner"
+
+    def get_queryset(self):
+        return super().get_queryset().filter(**{self.owner_lookup: self.request.user})
+
+
+class UserFormMixin:
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+
+class OwnedCreateMixin:
+    def form_valid(self, form):
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
 
 
 class SuccessMessageMixin:
@@ -42,12 +66,12 @@ class SuccessMessageMixin:
         return super().form_valid(form)
 
 
-class AccountListView(ListView):
+class AccountListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):
     model = Account
     template_name = "cashflow/account_list.html"
 
 
-class AccountCreateView(SuccessMessageMixin, CreateView):
+class AccountCreateView(LoginRequiredMixin, OwnerQuerysetMixin, OwnedCreateMixin, UserFormMixin, SuccessMessageMixin, CreateView):
     model = Account
     form_class = AccountForm
     template_name = "cashflow/form.html"
@@ -59,12 +83,12 @@ class AccountUpdateView(AccountCreateView, UpdateView):
     extra_context = {"title": "Edit account"}
 
 
-class CategoryListView(ListView):
+class CategoryListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):
     model = Category
     template_name = "cashflow/category_list.html"
 
 
-class CategoryCreateView(SuccessMessageMixin, CreateView):
+class CategoryCreateView(LoginRequiredMixin, OwnerQuerysetMixin, OwnedCreateMixin, UserFormMixin, SuccessMessageMixin, CreateView):
     model = Category
     form_class = CategoryForm
     template_name = "cashflow/form.html"
@@ -76,7 +100,7 @@ class CategoryUpdateView(CategoryCreateView, UpdateView):
     extra_context = {"title": "Edit category"}
 
 
-class TransactionListView(ListView):
+class TransactionListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):
     paginate_by = 25
     template_name = "cashflow/transaction_list.html"
 
@@ -86,15 +110,15 @@ class TransactionListView(ListView):
         return queryset.select_related(*fields)
 
 
-class TransactionCreateView(SuccessMessageMixin, CreateView):
+class TransactionCreateView(LoginRequiredMixin, UserFormMixin, SuccessMessageMixin, CreateView):
     template_name = "cashflow/form.html"
 
 
-class TransactionUpdateView(SuccessMessageMixin, UpdateView):
+class TransactionUpdateView(LoginRequiredMixin, UserFormMixin, SuccessMessageMixin, UpdateView):
     template_name = "cashflow/form.html"
 
 
-class TransactionDeleteView(DeleteView):
+class TransactionDeleteView(LoginRequiredMixin, OwnerQuerysetMixin, DeleteView):
     template_name = "cashflow/confirm_delete.html"
 
     def form_valid(self, form):
@@ -103,18 +127,21 @@ class TransactionDeleteView(DeleteView):
 
 
 class IncomeListView(TransactionListView):
+    owner_lookup = "account__owner"
     model = Income
     extra_context = {"title": "Money In", "kind": "income", "create_url_name": "cashflow:income-create"}
 
 
-class IncomeCreateView(TransactionCreateView):
+class IncomeCreateView(OwnerQuerysetMixin, TransactionCreateView):
+    owner_lookup = "account__owner"
     model = Income
     form_class = IncomeForm
     success_url = reverse_lazy("cashflow:income-list")
     extra_context = {"title": "Add money in"}
 
 
-class IncomeUpdateView(TransactionUpdateView):
+class IncomeUpdateView(OwnerQuerysetMixin, TransactionUpdateView):
+    owner_lookup = "account__owner"
     model = Income
     form_class = IncomeForm
     success_url = reverse_lazy("cashflow:income-list")
@@ -122,23 +149,27 @@ class IncomeUpdateView(TransactionUpdateView):
 
 
 class IncomeDeleteView(TransactionDeleteView):
+    owner_lookup = "account__owner"
     model = Income
     success_url = reverse_lazy("cashflow:income-list")
 
 
 class ExpenseListView(TransactionListView):
+    owner_lookup = "account__owner"
     model = Expense
     extra_context = {"title": "Money Out", "kind": "expense", "create_url_name": "cashflow:expense-create"}
 
 
-class ExpenseCreateView(TransactionCreateView):
+class ExpenseCreateView(OwnerQuerysetMixin, TransactionCreateView):
+    owner_lookup = "account__owner"
     model = Expense
     form_class = ExpenseForm
     success_url = reverse_lazy("cashflow:expense-list")
     extra_context = {"title": "Add expense"}
 
 
-class ExpenseUpdateView(TransactionUpdateView):
+class ExpenseUpdateView(OwnerQuerysetMixin, TransactionUpdateView):
+    owner_lookup = "account__owner"
     model = Expense
     form_class = ExpenseForm
     success_url = reverse_lazy("cashflow:expense-list")
@@ -146,23 +177,27 @@ class ExpenseUpdateView(TransactionUpdateView):
 
 
 class ExpenseDeleteView(TransactionDeleteView):
+    owner_lookup = "account__owner"
     model = Expense
     success_url = reverse_lazy("cashflow:expense-list")
 
 
 class TransferListView(TransactionListView):
+    owner_lookup = "from_account__owner"
     model = Transfer
     extra_context = {"title": "Transfers", "kind": "transfer", "create_url_name": "cashflow:transfer-create"}
 
 
-class TransferCreateView(TransactionCreateView):
+class TransferCreateView(OwnerQuerysetMixin, TransactionCreateView):
+    owner_lookup = "from_account__owner"
     model = Transfer
     form_class = TransferForm
     success_url = reverse_lazy("cashflow:transfer-list")
     extra_context = {"title": "Add transfer"}
 
 
-class TransferUpdateView(TransactionUpdateView):
+class TransferUpdateView(OwnerQuerysetMixin, TransactionUpdateView):
+    owner_lookup = "from_account__owner"
     model = Transfer
     form_class = TransferForm
     success_url = reverse_lazy("cashflow:transfer-list")
@@ -170,5 +205,6 @@ class TransferUpdateView(TransactionUpdateView):
 
 
 class TransferDeleteView(TransactionDeleteView):
+    owner_lookup = "from_account__owner"
     model = Transfer
     success_url = reverse_lazy("cashflow:transfer-list")

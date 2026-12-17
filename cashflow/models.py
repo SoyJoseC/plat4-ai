@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -26,13 +27,15 @@ class Account(TimestampedModel):
         BUSINESS = "business", "Business"
         OTHER = "other", "Other"
 
-    name = models.CharField(max_length=100, unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="accounts")
+    name = models.CharField(max_length=100)
     account_type = models.CharField(max_length=20, choices=Type.choices)
     opening_balance = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["owner", "name"], name="unique_account_name_per_owner")]
 
     def __str__(self):
         return self.name
@@ -55,6 +58,7 @@ class Category(TimestampedModel):
         INCOME = "income", "Income"
         EXPENSE = "expense", "Expense"
 
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="categories")
     name = models.CharField(max_length=100)
     category_type = models.CharField(max_length=10, choices=Type.choices)
     description = models.TextField(blank=True)
@@ -62,7 +66,7 @@ class Category(TimestampedModel):
 
     class Meta:
         ordering = ["category_type", "name"]
-        constraints = [models.UniqueConstraint(fields=["name", "category_type"], name="unique_category_per_type")]
+        constraints = [models.UniqueConstraint(fields=["owner", "name", "category_type"], name="unique_category_per_owner")]
 
     def __str__(self):
         return f"{self.name} ({self.get_category_type_display()})"
@@ -90,6 +94,8 @@ class Income(TransactionBase):
         super().clean()
         if self.category_id and self.category.category_type != Category.Type.INCOME:
             raise ValidationError({"category": "Choose an income category."})
+        if self.account_id and self.category_id and self.account.owner_id != self.category.owner_id:
+            raise ValidationError("Account and category must belong to the same person.")
 
     def __str__(self):
         return f"{self.transaction_date}: {self.payer_name or self.category.name} - XCD {self.amount}"
@@ -107,6 +113,8 @@ class Expense(TransactionBase):
         super().clean()
         if self.category_id and self.category.category_type != Category.Type.EXPENSE:
             raise ValidationError({"category": "Choose an expense category."})
+        if self.account_id and self.category_id and self.account.owner_id != self.category.owner_id:
+            raise ValidationError("Account and category must belong to the same person.")
 
     def __str__(self):
         return f"{self.transaction_date}: {self.payee_name or self.category.name} - XCD {self.amount}"
@@ -126,6 +134,8 @@ class Transfer(TransactionBase):
         super().clean()
         if self.from_account_id and self.from_account_id == self.to_account_id:
             raise ValidationError({"to_account": "Destination must differ from source account."})
+        if self.from_account_id and self.to_account_id and self.from_account.owner_id != self.to_account.owner_id:
+            raise ValidationError("Both accounts must belong to the same person.")
 
     def __str__(self):
         return f"{self.transaction_date}: {self.from_account} to {self.to_account} - XCD {self.amount}"

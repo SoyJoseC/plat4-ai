@@ -25,10 +25,31 @@ class BackupEncoder(DjangoJSONEncoder):
         return super().default(value)
 
 
-def export_backup():
+def _owned(owner):
+    return {
+        "accounts": Account.objects.filter(owner=owner),
+        "categories": Category.objects.filter(owner=owner),
+        "incomes": Income.objects.filter(account__owner=owner),
+        "expenses": Expense.objects.filter(account__owner=owner),
+        "transfers": Transfer.objects.filter(from_account__owner=owner),
+    }
+
+
+def _file_fields(model):
+    return {field.attname: field for field in model._meta.fields if field.name != "owner"}
+
+
+def _rows(queryset):
+    rows = []
+    for row in queryset.order_by("pk").values():
+        row.pop("owner_id", None)
+        rows.append(row)
+    return rows
+
+
+def export_backup(owner):
     with transaction.atomic():
-        data = {name: list(model.objects.order_by("pk").values())
-                for name, model in MODELS.items()}
+        data = {name: _rows(queryset) for name, queryset in _owned(owner).items()}
     return json.dumps({"format": "xcd-cashflow", "version": 1, "currency": "XCD",
                        "exported_at": timezone.now(), "data": data},
                       cls=BackupEncoder, ensure_ascii=False, indent=2)
@@ -43,7 +64,7 @@ def _unique_keys(pairs):
     return result
 
 
-def import_backup(content, *, dry_run=False):
+def import_backup(content, owner, *, dry_run=False):
     if len(content) > MAX_BYTES:
         raise BackupError("Backup exceeds the 20 MB limit.")
     try:
@@ -59,7 +80,7 @@ def import_backup(content, *, dry_run=False):
         raise BackupError("Backup must contain all five finance collections.")
     try:
         with transaction.atomic():
-            if any(model.objects.exists() for model in MODELS.values()):
+            if any(queryset.exists() for queryset in _owned(owner).values()):
                 raise BackupError("Import requires an empty finance database. Existing data was not changed.")
             # New primary keys are allocated by the destination database. This
             # avoids PostgreSQL sequence problems while preserving relationships.
@@ -69,7 +90,7 @@ def import_backup(content, *, dry_run=False):
                 rows = data[name]
                 if not isinstance(rows, list):
                     raise BackupError(f"{name} must be a list.")
-                fields = {field.attname: field for field in model._meta.fields}
+                fields = _file_fields(model)
                 mapping = id_maps[model] = {}
                 for index, row in enumerate(rows, 1):
                     if not isinstance(row, dict) or set(row) != set(fields):
@@ -96,6 +117,8 @@ def import_backup(content, *, dry_run=False):
                     for key in ("created_at", "updated_at"):
                         if timezone.is_naive(values[key]):
                             raise BackupError(f"{name}: {key} must include a timezone.")
+                    if model in (Account, Category):
+                        values["owner"] = owner
                     obj = model(**values)
                     obj.full_clean()
                     obj.save()
