@@ -63,6 +63,7 @@ jobs:
           LINODE_SSH_PORT: ${{ secrets.LINODE_SSH_PORT }}
           APP_DIR: /opt/plat4-ai
           GITHUB_TOKEN: ${{ github.token }}
+          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
         run: |
           set -eu
 
@@ -92,7 +93,7 @@ jobs:
             exit 1
           fi
 
-          docker build -t "$image" -t "${image%:*}:latest" .
+          docker build --provenance=false --sbom=false -t "$image" -t "${image%:*}:latest" .
           if [ -z "${GITHUB_TOKEN:-}" ]; then
             echo "GitHub did not provide a token for the container registry." >&2
             exit 1
