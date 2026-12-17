@@ -1,5 +1,8 @@
 # Running and deploying XCD Cashflow
 
+For a Linode VPS, follow [LINODE.md](LINODE.md). This file is the longer notes:
+local setup, backups, PostgreSQL, and Cloud Run.
+
 The same Django app runs directly with Python or in a Linux container. SQLite
 is the default. Set `DATABASE_URL` to use PostgreSQL. Changing that variable
 selects a database; it does not move existing data. Use the backup workflow below.
