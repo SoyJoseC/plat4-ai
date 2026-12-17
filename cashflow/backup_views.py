@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -19,12 +20,13 @@ class ImportForm(forms.Form):
         return upload
 
 
+@login_required
 @require_http_methods(["GET", "POST"])
 def backups(request):
     form = ImportForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         try:
-            counts = import_backup(form.cleaned_data["backup"].read(MAX_BYTES + 1))
+            counts = import_backup(form.cleaned_data["backup"].read(MAX_BYTES + 1), request.user)
         except BackupError as exc:
             form.add_error("backup", str(exc))
         else:
@@ -33,9 +35,10 @@ def backups(request):
     return render(request, "cashflow/backups.html", {"form": form})
 
 
+@login_required
 @require_GET
 def export(request):
-    response = HttpResponse(export_backup(), content_type="application/json; charset=utf-8")
+    response = HttpResponse(export_backup(request.user), content_type="application/json; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="cashflow-backup.json"'
     response["Cache-Control"] = "no-store"
     return response

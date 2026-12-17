@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0">
   <link rel="stylesheet" href="{% static 'css/material-dashboard.css' %}">
   <style>
-    .form-control, select.form-control { border: 1px solid #d2d6da !important; padding: .65rem .75rem; }
+    .form-control, select.form-control, .auth-card .form-control { border: 1px solid #d2d6da !important; padding: .65rem .75rem; }
     textarea.form-control { min-height: 70px; }
     .table td, .table th { padding: .8rem 1rem; vertical-align: middle; }
     @media (max-width: 1199px) { .main-content { margin-left: 0 !important; } }
@@ -43,7 +43,13 @@
     <nav class="navbar navbar-main navbar-expand-lg px-0 mx-3 shadow-none border-radius-xl">
       <div class="container-fluid py-1 px-3">
         <span class="text-sm text-dark">Personal finance · XCD</span>
-        <button class="navbar-toggler shadow-none ms-auto d-xl-none" type="button" id="iconNavbarSidenav"><span class="navbar-toggler-icon"></span></button>
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <span class="text-sm text-dark">{{ user.get_username }}</span>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-dark mb-0" type="submit">Log out</button>
+          </form>
+          <button class="navbar-toggler shadow-none d-xl-none" type="button" id="iconNavbarSidenav"><span class="navbar-toggler-icon"></span></button>
+        </div>
       </div>
     </nav>
     <div class="container-fluid py-3">

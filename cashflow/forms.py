@@ -4,7 +4,8 @@ from .models import Account, Category, Expense, Income, Transfer
 
 
 class StyledModelForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
@@ -30,7 +31,7 @@ class TransactionForm(StyledModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if "account" in self.fields:
-            self.fields["account"].queryset = Account.objects.filter(is_active=True)
+            self.fields["account"].queryset = Account.objects.filter(is_active=True, owner=self.user)
 
 
 class IncomeForm(TransactionForm):
@@ -41,7 +42,8 @@ class IncomeForm(TransactionForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["category"].queryset = Category.objects.filter(is_active=True, category_type=Category.Type.INCOME)
+        self.fields["category"].queryset = Category.objects.filter(
+            is_active=True, category_type=Category.Type.INCOME, owner=self.user)
 
 
 class ExpenseForm(TransactionForm):
@@ -52,7 +54,8 @@ class ExpenseForm(TransactionForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["category"].queryset = Category.objects.filter(is_active=True, category_type=Category.Type.EXPENSE)
+        self.fields["category"].queryset = Category.objects.filter(
+            is_active=True, category_type=Category.Type.EXPENSE, owner=self.user)
 
 
 class TransferForm(StyledModelForm):
@@ -63,6 +66,6 @@ class TransferForm(StyledModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        active = Account.objects.filter(is_active=True)
+        active = Account.objects.filter(is_active=True, owner=self.user)
         self.fields["from_account"].queryset = active
         self.fields["to_account"].queryset = active
