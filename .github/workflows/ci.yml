@@ -62,6 +62,7 @@ jobs:
           LINODE_KNOWN_HOSTS: ${{ secrets.LINODE_KNOWN_HOSTS }}
           LINODE_SSH_PORT: ${{ secrets.LINODE_SSH_PORT }}
           APP_DIR: /opt/plat4-ai
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -eu
 
@@ -92,6 +93,10 @@ jobs:
           fi
 
           docker build -t "$image" -t "${image%:*}:latest" .
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "GitHub did not provide a token for the container registry." >&2
+            exit 1
+          fi
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$owner" --password-stdin
           docker push "$image"
           docker push "${image%:*}:latest"
