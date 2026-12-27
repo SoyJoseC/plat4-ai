@@ -23,13 +23,14 @@ def dashboard(request):
     recorded_income = Income.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     recorded_expenses = Expense.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     funds = list(Fund.objects.filter(owner=owner, is_active=True))
-    recurring = list(RecurringIncome.objects.filter(owner=owner, is_active=True))
+    recurring = list(RecurringIncome.objects.filter(owner=owner, is_active=True).select_related("account"))
     loans = [loan for loan in Loan.objects.filter(owner=owner, is_active=True) if loan.payment_due(today) > 0 or loan.remaining_balance(today) > 0]
     recurring_income = sum((item.amount for item in recurring), Decimal("0.00"))
     loan_due = sum((loan.payment_due(today) for loan in loans), Decimal("0.00"))
     funds_saved = sum((fund.saved for fund in funds), Decimal("0.00"))
     month_income = recorded_income + recurring_income
-    month_expenses = recorded_expenses + loan_due
+    planned_expenses = loan_due
+    month_expenses = recorded_expenses + planned_expenses
     context = {
         "accounts": active_accounts,
         "funds": funds,
@@ -42,8 +43,9 @@ def dashboard(request):
         "recurring_income": recurring_income,
         "loan_due": loan_due,
         "funds_saved": funds_saved,
+        "planned_expenses": planned_expenses,
         "net_cashflow": month_income - month_expenses,
-        "safe_to_spend": total_balance - funds_saved - loan_due,
+        "safe_to_spend": month_income - planned_expenses,
         "recent_incomes": Income.objects.filter(account__owner=owner).select_related("account", "category")[:5],
         "recent_expenses": Expense.objects.filter(account__owner=owner).select_related("account", "category")[:5],
         "recent_transfers": Transfer.objects.filter(from_account__owner=owner).select_related("from_account", "to_account")[:5],

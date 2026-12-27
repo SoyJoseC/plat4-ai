@@ -80,7 +80,12 @@ class FundForm(StyledModelForm):
 class RecurringIncomeForm(StyledModelForm):
     class Meta:
         model = RecurringIncome
-        fields = ["name", "kind", "amount", "is_active"]
+        fields = ["name", "kind", "account", "amount", "is_active"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["account"].queryset = Account.objects.filter(is_active=True, owner=self.user)
+        self.fields["account"].label = "Account it goes to"
 
 
 class LoanForm(StyledModelForm):

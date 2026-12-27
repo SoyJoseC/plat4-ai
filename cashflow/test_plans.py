@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import Fund, FundMovement, Loan, RecurringIncome
+from .models import Account, Fund, FundMovement, Loan, RecurringIncome
 
 
 class PlanTests(TestCase):
@@ -40,11 +40,20 @@ class PlanTests(TestCase):
         self.assertEqual(fund.saved, Decimal("0.00"))
 
     def test_salary_and_passive_income_add_to_the_month(self):
-        RecurringIncome.objects.create(owner=self.user, name="Job", kind=RecurringIncome.Kind.SALARY, amount="3000.00")
-        RecurringIncome.objects.create(owner=self.user, name="Rent received", kind=RecurringIncome.Kind.PASSIVE, amount="500.00")
+        account = Account.objects.create(owner=self.user, name="Bank", account_type=Account.Type.BANK)
+        RecurringIncome.objects.create(owner=self.user, account=account, name="Job", kind=RecurringIncome.Kind.SALARY, amount="3000.00")
+        RecurringIncome.objects.create(owner=self.user, account=account, name="Rent received", kind=RecurringIncome.Kind.PASSIVE, amount="500.00")
         response = self.client.get("/")
         self.assertEqual(response.context["recurring_income"], Decimal("3500.00"))
         self.assertEqual(response.context["month_income"], Decimal("3500.00"))
+        self.assertEqual(response.context["safe_to_spend"], Decimal("3500.00"))
+
+    def test_salary_can_be_deleted(self):
+        account = Account.objects.create(owner=self.user, name="Bank", account_type=Account.Type.BANK)
+        salary = RecurringIncome.objects.create(owner=self.user, account=account, name="Job", kind=RecurringIncome.Kind.SALARY, amount="3000.00")
+        response = self.client.post(f"/income-sources/{salary.pk}/delete/")
+        self.assertRedirects(response, "/income-sources/")
+        self.assertFalse(RecurringIncome.objects.filter(pk=salary.pk).exists())
 
     def test_loan_payment_shrinks_the_balance_and_safe_to_spend(self):
         loan = Loan.objects.create(
