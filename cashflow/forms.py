@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringExpense, RecurringIncome, Transfer
 
 
 class StyledModelForm(forms.ModelForm):
@@ -86,6 +86,17 @@ class RecurringIncomeForm(StyledModelForm):
         super().__init__(*args, **kwargs)
         self.fields["account"].queryset = Account.objects.filter(is_active=True, owner=self.user)
         self.fields["account"].label = "Account it goes to"
+
+
+class RecurringExpenseForm(StyledModelForm):
+    class Meta:
+        model = RecurringExpense
+        fields = ["name", "kind", "account", "amount", "is_active"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["account"].queryset = Account.objects.filter(is_active=True, owner=self.user)
+        self.fields["account"].label = "Account it comes from"
 
 
 class LoanForm(StyledModelForm):

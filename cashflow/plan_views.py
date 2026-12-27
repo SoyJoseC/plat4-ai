@@ -8,8 +8,8 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from .forms import FundForm, LoanForm, RecurringIncomeForm
-from .models import Fund, FundMovement, Loan, RecurringIncome
+from .forms import FundForm, LoanForm, RecurringExpenseForm, RecurringIncomeForm
+from .models import Fund, FundMovement, Loan, RecurringExpense, RecurringIncome
 from .views import OwnedCreateMixin, OwnerQuerysetMixin, SuccessMessageMixin, UserFormMixin
 
 
@@ -86,6 +86,40 @@ class RecurringIncomeDeleteView(LoginRequiredMixin, OwnerQuerysetMixin, DeleteVi
 
     def form_valid(self, form):
         messages.success(self.request, "Salary or passive income deleted.")
+        return super().form_valid(form)
+
+
+class RecurringExpenseListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):
+    model = RecurringExpense
+    template_name = "cashflow/recurring_expense_list.html"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("account")
+
+
+class RecurringExpenseCreateView(LoginRequiredMixin, OwnedCreateMixin, UserFormMixin, SuccessMessageMixin, CreateView):
+    model = RecurringExpense
+    form_class = RecurringExpenseForm
+    template_name = "cashflow/form.html"
+    success_url = reverse_lazy("cashflow:recurring-expense-list")
+    extra_context = {"title": "Add rent, subscription, or other recurring expense"}
+
+
+class RecurringExpenseUpdateView(LoginRequiredMixin, OwnerQuerysetMixin, UserFormMixin, SuccessMessageMixin, UpdateView):
+    model = RecurringExpense
+    form_class = RecurringExpenseForm
+    template_name = "cashflow/form.html"
+    success_url = reverse_lazy("cashflow:recurring-expense-list")
+    extra_context = {"title": "Edit recurring expense"}
+
+
+class RecurringExpenseDeleteView(LoginRequiredMixin, OwnerQuerysetMixin, DeleteView):
+    model = RecurringExpense
+    template_name = "cashflow/confirm_delete.html"
+    success_url = reverse_lazy("cashflow:recurring-expense-list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Recurring expense deleted.")
         return super().form_valid(form)
 
 

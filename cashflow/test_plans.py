@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import Account, Fund, FundMovement, Loan, RecurringIncome
+from .models import Account, Fund, FundMovement, Loan, RecurringExpense, RecurringIncome
 
 
 class PlanTests(TestCase):
@@ -69,3 +69,21 @@ class PlanTests(TestCase):
         response = self.client.get("/")
         self.assertEqual(response.context["loan_due"], current.payment_due())
         self.assertEqual(response.context["safe_to_spend"], Decimal("-400.00"))
+
+    def test_rent_and_subscriptions_count_as_planned_expenses(self):
+        account = Account.objects.create(owner=self.user, name="Bank", account_type=Account.Type.BANK)
+        RecurringIncome.objects.create(owner=self.user, account=account, name="Job", kind=RecurringIncome.Kind.SALARY, amount="3000.00")
+        RecurringExpense.objects.create(owner=self.user, account=account, name="Apartment", kind=RecurringExpense.Kind.RENT, amount="1200.00")
+        RecurringExpense.objects.create(owner=self.user, account=account, name="Netflix", kind=RecurringExpense.Kind.SUBSCRIPTION, amount="50.00")
+        response = self.client.get("/")
+        self.assertEqual(response.context["recurring_expense"], Decimal("1250.00"))
+        self.assertEqual(response.context["planned_expenses"], Decimal("1250.00"))
+        self.assertEqual(response.context["safe_to_spend"], Decimal("1750.00"))
+
+    def test_recurring_expense_can_be_deleted(self):
+        account = Account.objects.create(owner=self.user, name="Bank", account_type=Account.Type.BANK)
+        rent = RecurringExpense.objects.create(owner=self.user, account=account, name="Apartment", kind=RecurringExpense.Kind.RENT, amount="1200.00")
+        response = self.client.post(f"/recurring-expenses/{rent.pk}/delete/")
+        self.assertRedirects(response, "/recurring-expenses/")
+        self.assertFalse(RecurringExpense.objects.filter(pk=rent.pk).exists())
+

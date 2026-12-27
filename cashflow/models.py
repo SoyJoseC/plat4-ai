@@ -212,6 +212,32 @@ class RecurringIncome(TimestampedModel):
             raise ValidationError({"account": "Choose one of your own accounts."})
 
 
+class RecurringExpense(TimestampedModel):
+    class Kind(models.TextChoices):
+        RENT = "rent", "Rent"
+        SUBSCRIPTION = "subscription", "Subscription"
+        OTHER = "other", "Other"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recurring_expenses")
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="recurring_expenses")
+    name = models.CharField(max_length=100)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    amount = models.DecimalField("Amount each month", max_digits=14, decimal_places=2, validators=[POSITIVE_AMOUNT])
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["kind", "name"]
+        constraints = [models.UniqueConstraint(fields=["owner", "name"], name="unique_recurring_expense_per_owner")]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        super().clean()
+        if self.account_id and self.owner_id and self.account.owner_id != self.owner_id:
+            raise ValidationError({"account": "Choose one of your own accounts."})
+
+
 class Loan(TimestampedModel):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="loans")
     name = models.CharField(max_length=100)

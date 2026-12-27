@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import AccountForm, CategoryForm, ExpenseForm, IncomeForm, TransferForm
-from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringExpense, RecurringIncome, Transfer
 
 
 @login_required
@@ -24,23 +24,27 @@ def dashboard(request):
     recorded_expenses = Expense.objects.filter(**month_filter).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     funds = list(Fund.objects.filter(owner=owner, is_active=True))
     recurring = list(RecurringIncome.objects.filter(owner=owner, is_active=True).select_related("account"))
+    recurring_bills = list(RecurringExpense.objects.filter(owner=owner, is_active=True).select_related("account"))
     loans = [loan for loan in Loan.objects.filter(owner=owner, is_active=True) if loan.payment_due(today) > 0 or loan.remaining_balance(today) > 0]
     recurring_income = sum((item.amount for item in recurring), Decimal("0.00"))
+    recurring_expense = sum((item.amount for item in recurring_bills), Decimal("0.00"))
     loan_due = sum((loan.payment_due(today) for loan in loans), Decimal("0.00"))
     funds_saved = sum((fund.saved for fund in funds), Decimal("0.00"))
     month_income = recorded_income + recurring_income
-    planned_expenses = loan_due
+    planned_expenses = loan_due + recurring_expense
     month_expenses = recorded_expenses + planned_expenses
     context = {
         "accounts": active_accounts,
         "funds": funds,
         "recurring_incomes": recurring,
+        "recurring_expenses": recurring_bills,
         "loans": loans,
         "today": today,
         "total_balance": total_balance,
         "month_income": month_income,
         "month_expenses": month_expenses,
         "recurring_income": recurring_income,
+        "recurring_expense": recurring_expense,
         "loan_due": loan_due,
         "funds_saved": funds_saved,
         "planned_expenses": planned_expenses,

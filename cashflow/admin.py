@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Account, Category, Expense, Fund, Income, Loan, RecurringIncome, Transfer
+from .models import Account, Category, Expense, Fund, Income, Loan, RecurringExpense, RecurringIncome, Transfer
 
 
 @admin.register(Account)
@@ -40,6 +40,11 @@ class FundAdmin(admin.ModelAdmin):
 
 @admin.register(RecurringIncome)
 class RecurringIncomeAdmin(admin.ModelAdmin):
+    list_display = ("name", "owner", "kind", "account", "amount", "is_active")
+
+
+@admin.register(RecurringExpense)
+class RecurringExpenseAdmin(admin.ModelAdmin):
     list_display = ("name", "owner", "kind", "account", "amount", "is_active")
 
 
