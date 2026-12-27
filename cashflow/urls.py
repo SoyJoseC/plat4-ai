@@ -32,6 +32,7 @@ urlpatterns = [
     path("income-sources/", plan_views.RecurringIncomeListView.as_view(), name="recurring-income-list"),
     path("income-sources/add/", plan_views.RecurringIncomeCreateView.as_view(), name="recurring-income-create"),
     path("income-sources/<int:pk>/edit/", plan_views.RecurringIncomeUpdateView.as_view(), name="recurring-income-edit"),
+    path("income-sources/<int:pk>/delete/", plan_views.RecurringIncomeDeleteView.as_view(), name="recurring-income-delete"),
     path("loans/", plan_views.LoanListView.as_view(), name="loan-list"),
     path("loans/add/", plan_views.LoanCreateView.as_view(), name="loan-create"),
     path("loans/<int:pk>/edit/", plan_views.LoanUpdateView.as_view(), name="loan-edit"),

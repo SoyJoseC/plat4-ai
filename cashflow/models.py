@@ -193,6 +193,7 @@ class RecurringIncome(TimestampedModel):
         PASSIVE = "passive", "Passive income"
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recurring_incomes")
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="recurring_incomes")
     name = models.CharField(max_length=100)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     amount = models.DecimalField("Amount each month", max_digits=14, decimal_places=2, validators=[POSITIVE_AMOUNT])
@@ -204,6 +205,11 @@ class RecurringIncome(TimestampedModel):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.account_id and self.owner_id and self.account.owner_id != self.owner_id:
+            raise ValidationError({"account": "Choose one of your own accounts."})
 
 
 class Loan(TimestampedModel):

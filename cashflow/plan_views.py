@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views import View
-from django.views.generic import CreateView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .forms import FundForm, LoanForm, RecurringIncomeForm
 from .models import Fund, FundMovement, Loan, RecurringIncome
@@ -59,6 +59,9 @@ class RecurringIncomeListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):
     model = RecurringIncome
     template_name = "cashflow/recurring_income_list.html"
 
+    def get_queryset(self):
+        return super().get_queryset().select_related("account")
+
 
 class RecurringIncomeCreateView(LoginRequiredMixin, OwnedCreateMixin, UserFormMixin, SuccessMessageMixin, CreateView):
     model = RecurringIncome
@@ -74,6 +77,16 @@ class RecurringIncomeUpdateView(LoginRequiredMixin, OwnerQuerysetMixin, UserForm
     template_name = "cashflow/form.html"
     success_url = reverse_lazy("cashflow:recurring-income-list")
     extra_context = {"title": "Edit salary or passive income"}
+
+
+class RecurringIncomeDeleteView(LoginRequiredMixin, OwnerQuerysetMixin, DeleteView):
+    model = RecurringIncome
+    template_name = "cashflow/confirm_delete.html"
+    success_url = reverse_lazy("cashflow:recurring-income-list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Salary or passive income deleted.")
+        return super().form_valid(form)
 
 
 class LoanListView(LoginRequiredMixin, OwnerQuerysetMixin, ListView):

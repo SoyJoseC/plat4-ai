@@ -40,7 +40,7 @@ class FundAdmin(admin.ModelAdmin):
 
 @admin.register(RecurringIncome)
 class RecurringIncomeAdmin(admin.ModelAdmin):
-    list_display = ("name", "owner", "kind", "amount", "is_active")
+    list_display = ("name", "owner", "kind", "account", "amount", "is_active")
 
 
 @admin.register(Loan)
